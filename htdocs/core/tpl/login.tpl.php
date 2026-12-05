@@ -458,7 +458,9 @@ if (getDolGlobalInt('MAIN_AUTHENTICATION_OIDC_ON', 0) > 0 && isset($conf->file->
 	if (!getDolGlobalString("MAIN_AUTHENTICATION_OPENID_URL")) {
 		$url = openid_connect_get_url();
 	} else {
-		$url = getDolGlobalString('MAIN_AUTHENTICATION_OPENID_URL').'&state=' . openid_connect_get_state();
+		$oidcstate = openid_connect_get_state();
+		// The token exchange sends a PKCE code verifier when PKCE is enabled, so the challenge is required here too
+		$url = getDolGlobalString('MAIN_AUTHENTICATION_OPENID_URL').'&state=' . $oidcstate . openid_connect_get_pkce_url_params($oidcstate);
 	}
 
 	if (!empty($url)) {

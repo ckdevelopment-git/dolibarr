@@ -110,6 +110,14 @@ if ($action == 'set') {
 		$error++;
 	}
 
+	// Stored explicitly as 0 or 1 because PKCE is enabled when the constant is missing
+	$value = GETPOSTINT('MAIN_AUTHENTICATION_OIDC_PKCE') > 0 ? 1 : 0;
+	$res = dolibarr_set_const($db, 'MAIN_AUTHENTICATION_OIDC_PKCE', $value, 'chaine', 0, '', 0);
+	if (!$res > 0) {
+		$errors[] = $db->lasterror();
+		$error++;
+	}
+
 	$openid_url_img = GETPOST('MAIN_AUTHENTICATION_OPENID_URL_IMG', 'alpha');
 	$res = dolibarr_set_const($db, 'MAIN_AUTHENTICATION_OPENID_URL_IMG', $openid_url_img, 'chaine', 0, '', 0);
 	if (!$res > 0) {
@@ -306,6 +314,16 @@ if (getDolGlobalString('MAIN_AUTHENTICATION_OIDC_ON')) {
 	print '<td>' . $langs->trans("MainAuthenticationOidcLogoutUrlDesc") . '</td>' . "\n";
 	print '<td align="right">' . "\n";
 	print '<input name="MAIN_AUTHENTICATION_OIDC_LOGOUT_URL" id="MAIN_AUTHENTICATION_OIDC_LOGOUT_URL" class="minwidth400 centpercent" value="' . dol_escape_htmltag((GETPOSTISSET('MAIN_AUTHENTICATION_OIDC_LOGOUT_URL') ? GETPOST('MAIN_AUTHENTICATION_OIDC_LOGOUT_URL', 'nohtml') : (getDolGlobalString('MAIN_AUTHENTICATION_OIDC_LOGOUT_URL') ? getDolGlobalString("MAIN_AUTHENTICATION_OIDC_LOGOUT_URL") : ''))) . '">';
+	print '</td></tr>' . "\n";
+
+	// MAIN_AUTHENTICATION_OIDC_PKCE
+	$formpkce = new Form($db);
+	print '<tr class="oddeven">' . "\n";
+	print '<td>' . $langs->trans("MainAuthenticationOidcPkceName") . '</td>' . "\n";
+	print '<td>' . $langs->trans("MainAuthenticationOidcPkceDesc") . '</td>' . "\n";
+	print '<td align="right">' . "\n";
+	$pkce_val = GETPOSTISSET('MAIN_AUTHENTICATION_OIDC_PKCE') ? GETPOSTINT('MAIN_AUTHENTICATION_OIDC_PKCE') : (openid_connect_pkce_enabled() ? 1 : 0);
+	print $formpkce->selectyesno('MAIN_AUTHENTICATION_OIDC_PKCE', $pkce_val, 1);
 	print '</td></tr>' . "\n";
 
 	// REDIRECT_URL

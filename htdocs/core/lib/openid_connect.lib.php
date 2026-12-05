@@ -78,6 +78,119 @@ function openid_connect_verify_state($state)
 
 
 /**
+ * Return whether PKCE (RFC 7636, method S256) must be used for the OIDC authorization code flow.
+ *
+ * Enabled by default. Set MAIN_AUTHENTICATION_OIDC_PKCE to 0 to disable it for providers
+ * that reject the PKCE parameters.
+ *
+ * @return  bool				True if PKCE is enabled
+ */
+function openid_connect_pkce_enabled()
+{
+	return getDolGlobalInt('MAIN_AUTHENTICATION_OIDC_PKCE', 1) > 0;
+}
+
+/**
+ * Encode binary data with base64url (RFC 4648 section 5) without padding.
+ *
+ * @param   string  $data		Binary data
+ * @return  string				Base64url encoded string without '=' padding
+ */
+function openid_connect_base64url_encode($data)
+{
+	return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
+}
+
+/**
+ * Derive the PKCE code verifier for an OIDC state token.
+ *
+ * The verifier is derived statelessly from the nonce part of the state (see openid_connect_get_state())
+ * with an HMAC-SHA256 keyed by a secret derived from the instance unique ID, so it can be recomputed
+ * on the callback without depending on the session (same reason as for the state itself).
+ * A dedicated derived key is used so the verifier can never be computed from the state signature,
+ * which is public because it travels in the authorization URL.
+ *
+ * @param   string  $state		State token (format: nonce.signature)
+ * @return  string				Code verifier (43 characters of [A-Za-z0-9-_]), or '' if the state is malformed
+ */
+function openid_connect_get_pkce_verifier($state)
+{
+	global $dolibarr_main_instance_unique_id;
+
+	if (!is_string($state) || $state === '') {
+		return '';
+	}
+
+	$parts = explode('.', $state, 2);
+	if (count($parts) !== 2 || $parts[0] === '') {
+		return '';
+	}
+
+	$key = hash_hmac('sha256', 'openid_connect_pkce_verifier', (string) $dolibarr_main_instance_unique_id, true);
+
+	return openid_connect_base64url_encode(hash_hmac('sha256', $parts[0], $key, true));
+}
+
+/**
+ * Return the PKCE code challenge (method S256) for a code verifier.
+ *
+ * @param   string  $verifier	Code verifier
+ * @return  string				BASE64URL(SHA256(ASCII(code_verifier))) without padding
+ */
+function openid_connect_get_pkce_challenge($verifier)
+{
+	return openid_connect_base64url_encode(hash('sha256', $verifier, true));
+}
+
+/**
+ * Check that a PKCE code verifier matches the syntax of RFC 7636 section 4.1.
+ *
+ * @param   string  $verifier	Code verifier to check
+ * @return  bool				True if it has 43 to 128 characters of [A-Za-z0-9-._~]
+ */
+function openid_connect_is_valid_pkce_verifier($verifier)
+{
+	return is_string($verifier) && preg_match('/^[A-Za-z0-9\-._~]{43,128}$/', $verifier) === 1;
+}
+
+/**
+ * Check that a PKCE code verifier matches a code challenge (method S256).
+ *
+ * @param   string  $verifier	Code verifier
+ * @param   string  $challenge	Code challenge
+ * @return  bool				True if the verifier is valid and its S256 challenge equals $challenge
+ */
+function openid_connect_verify_pkce_challenge($verifier, $challenge)
+{
+	if (!openid_connect_is_valid_pkce_verifier($verifier) || !is_string($challenge)) {
+		return false;
+	}
+
+	return hash_equals(openid_connect_get_pkce_challenge($verifier), $challenge);
+}
+
+/**
+ * Return the PKCE query string parameters to append to an authorization URL.
+ *
+ * @param   string  $state		State token sent in the same authorization request
+ * @return  string				'&code_challenge=...&code_challenge_method=S256', or '' if PKCE is disabled
+ */
+function openid_connect_get_pkce_url_params($state)
+{
+	if (!openid_connect_pkce_enabled()) {
+		return '';
+	}
+
+	$verifier = openid_connect_get_pkce_verifier($state);
+	if ($verifier === '') {
+		return '';
+	}
+
+	return '&code_challenge='.urlencode(openid_connect_get_pkce_challenge($verifier)).'&code_challenge_method=S256';
+}
+
+
+/**
  * Return the OIDC callback redirect URL
  *
  * @return  string				Redirect URL
@@ -95,8 +208,12 @@ function openid_connect_get_redirect_url()
  */
 function openid_connect_get_url()
 {
+	$state = openid_connect_get_state();
+
 	// Note: For the scope, we must use rawurlencode instead of urlencode.
-	$url = getDolGlobalString('MAIN_AUTHENTICATION_OIDC_AUTHORIZE_URL').'?client_id='.urlencode(getDolGlobalString('MAIN_AUTHENTICATION_OIDC_CLIENT_ID')).'&redirect_uri='.urlencode(openid_connect_get_redirect_url()).'&scope='.rawurlencode(getDolGlobalString('MAIN_AUTHENTICATION_OIDC_SCOPES')).'&response_type=code&state='.urlencode(openid_connect_get_state());
+	$url = getDolGlobalString('MAIN_AUTHENTICATION_OIDC_AUTHORIZE_URL').'?client_id='.urlencode(getDolGlobalString('MAIN_AUTHENTICATION_OIDC_CLIENT_ID')).'&redirect_uri='.urlencode(openid_connect_get_redirect_url()).'&scope='.rawurlencode(getDolGlobalString('MAIN_AUTHENTICATION_OIDC_SCOPES')).'&response_type=code&state='.urlencode($state);
+	// Proof Key for Code Exchange (RFC 7636)
+	$url .= openid_connect_get_pkce_url_params($state);
 
 	return $url;
 }
