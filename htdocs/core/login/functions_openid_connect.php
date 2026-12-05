@@ -97,6 +97,17 @@ function check_user_password_openid_connect($usertotest, $passwordtotest, $entit
 		'redirect_uri'  => openid_connect_get_redirect_url()
 	];
 
+	// Proof Key for Code Exchange (RFC 7636): send the verifier matching the challenge of the authorization request
+	if (openid_connect_pkce_enabled()) {
+		$code_verifier = openid_connect_get_pkce_verifier($state);
+		if (!openid_connect_is_valid_pkce_verifier($code_verifier)) {
+			$_SESSION["dol_loginmesg"] = "Error in OAuth 2.0 flow (invalid PKCE code verifier)";
+			dol_syslog("functions_openid_connect::check_user_password_openid_connect::invalid PKCE code verifier", LOG_ERR);
+			return false;
+		}
+		$auth_param['code_verifier'] = $code_verifier;
+	}
+
 	$token_response = getURLContent(getDolGlobalString('MAIN_AUTHENTICATION_OIDC_TOKEN_URL'), 'POST', http_build_query($auth_param), 1, array(), array('https'), 2);
 	$token_content = json_decode($token_response['content']);
 	dol_syslog("functions_openid_connect::check_user_password_openid_connect /token=".print_r($token_response, true), LOG_DEBUG);

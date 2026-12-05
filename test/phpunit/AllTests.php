@@ -241,6 +241,8 @@ class AllTests
 		$suite->addTestSuite('InstallRepairMailingTest');
 		require_once dirname(__FILE__).'/GetUrlLibTest.php';
 		$suite->addTestSuite('GetUrlLibTest');
+		require_once dirname(__FILE__).'/OpenIDConnectLibTest.php';
+		$suite->addTestSuite('OpenIDConnectLibTest');
 		require_once dirname(__FILE__).'/JsonLibTest.php';
 		$suite->addTestSuite('JsonLibTest');
 		require_once dirname(__FILE__).'/PasskeyLibTest.php';
