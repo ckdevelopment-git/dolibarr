@@ -41,6 +41,7 @@ jobs:
     steps:
       # 1) Generate a GitHub App token (via actions/create-github-app-token)
       - name: Generate GitHub App token
+        if: github.repository == 'Dolibarr/dolibarr' && github.event_name == 'pull_request_target'
         id: generate-token
         uses: actions/create-github-app-token@v3
         with:
@@ -79,7 +80,9 @@ jobs:
       #    - fail the step only if none could be added
       #    - succeed if at least one was added (but log failures)
       - name: Assign reviewers on PR (per-reviewer, tolerant errors)
-        if: ${{ github.event_name == 'pull_request_target' && steps.checklock.outcome == 'failure' }}
+        if: >-
+          github.repository == 'Dolibarr/dolibarr' && github.event_name == 'pull_request_target'
+          && steps.checklock.outcome == 'failure'
         env:
           GH_TOKEN: ${{ steps.generate-token.outputs.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}

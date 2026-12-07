@@ -121,11 +121,13 @@ jobs:
           SET DATA_DIR=%CD%\documents
           SET TEST_DIR=%CD%\test
           SET INITDEMO_DIR=%CD%\dev\initdemo
+          SET TEMP_DIR=%DATA_DIR%\temp
           SET SESSION_DIR=%TEMP%\php_sessions
           mkdir %SESSION_DIR%
           ECHO "==== Create INI file to set open_basedir ==="
           echo [php] > %INIFILE%
           echo open_basedir^="%HTDOCS_DIR%;%DATA_DIR%;%TEST_DIR%;%INITDEMO_DIR%;%PHPROOT%;%SESSION_DIR%" >> %INIFILE%
+          echo sys_temp_dir^="%TEMP_DIR%" >> %INIFILE%
           echo session.save_path^="%SESSION_DIR%" >> %INIFILE%
           REM Unset PHP_INI_SCAN_DIR to disable open_basedir restrictions (to limit debug effort)
           REM SET PHP_INI_SCAN_DIR=
@@ -136,6 +138,7 @@ jobs:
           REM TEST OPEN_BASEDIR restriction is not limiting wrongly
           REM THE DATA_DIR MUST BE CREATED HERE - open_base does not allow it's creation
           mkdir "%DATA_DIR%"
+          mkdir "%TEMP_DIR%"
           mkdir "%DATA_DIR%\mytest"
           php -r "$d=implode(DIRECTORY_SEPARATOR,[__DIR__,'documents','mytest']);echo 'IS_DIR '.$d.' '.((int) is_dir($d)).PHP_EOL;"
           php -r "$d=__DIR__.'\documents/mytest';echo 'TEST PATH IS SHOWN: '.$d.PHP_EOL;"

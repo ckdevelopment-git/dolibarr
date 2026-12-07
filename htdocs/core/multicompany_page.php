@@ -51,7 +51,7 @@ require_once '../main.inc.php';
  * @var ActionsMulticompany	$mc		May be defined into conf.class.php
  */
 
-$action = GETPOST('action', 'aZ');
+$action = GETPOST('action', 'aZ'); // @phpstan-ignore class.notFound (Multicompany is an optional external module.)
 $entityid = GETPOSTINT('entity');
 $backtourl = GETPOST('backtourl');
 if (empty($backtourl)) {

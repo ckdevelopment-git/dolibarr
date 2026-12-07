@@ -66,6 +66,9 @@ jobs:
             gh pr comment "${pr}" --repo "${REPO}" --body "Warning: The PR was not merged by the allowed official merger for this repository and branch (merged by @${MERGER} into ${BRANCH})."
           done
   pre-commit:
+    permissions:
+      contents: read
+      pull-requests: write
     uses: ./.github/workflows/pre-commit.yml
     secrets: inherit
     with:

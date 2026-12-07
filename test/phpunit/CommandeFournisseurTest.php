@@ -58,6 +58,58 @@ $conf->global->MAIN_DISABLE_ALL_MAILS = 1;
  */
 class CommandeFournisseurTest extends CommonClassTest
 {
+	/** @var string|null */
+	private $savmodmargin;
+
+	/** @var object|null */
+	private $savrightsmargins;
+
+	/** @var mixed */
+	private $savmarginoption;
+
+	/**
+	 * Save the margin configuration changed by the linked cost price tests.
+	 *
+	 * @return void
+	 */
+	protected function setUp(): void
+	{
+		parent::setUp();
+		global $conf, $user;
+
+		$this->savmodmargin = $conf->modules['margin'] ?? null;
+		$this->savrightsmargins = isset($user->rights->margins) ? clone $user->rights->margins : null;
+		$this->savmarginoption = $conf->global->MARGIN_CAN_UPDATE_BUYINGPRICE_ON_LINKED_DOCUMENTS ?? null;
+	}
+
+	/**
+	 * Restore the margin configuration even when an assertion fails.
+	 *
+	 * @return void
+	 */
+	protected function tearDown(): void
+	{
+		global $conf, $user;
+
+		if ($this->savmodmargin === null) {
+			unset($conf->modules['margin']);
+		} else {
+			$conf->modules['margin'] = $this->savmodmargin;
+		}
+		if ($this->savrightsmargins === null) {
+			unset($user->rights->margins);
+		} else {
+			$user->rights->margins = $this->savrightsmargins;
+		}
+		if ($this->savmarginoption === null) {
+			unset($conf->global->MARGIN_CAN_UPDATE_BUYINGPRICE_ON_LINKED_DOCUMENTS);
+		} else {
+			$conf->global->MARGIN_CAN_UPDATE_BUYINGPRICE_ON_LINKED_DOCUMENTS = $this->savmarginoption;
+		}
+
+		parent::tearDown();
+	}
+
 	/**
 	 * testCommandeFournisseurCreate
 	 *
@@ -599,6 +651,7 @@ class CommandeFournisseurTest extends CommonClassTest
 
 		$optionbefore = getDolGlobalString('MARGIN_CAN_UPDATE_BUYINGPRICE_ON_LINKED_DOCUMENTS');
 		$conf->global->MARGIN_CAN_UPDATE_BUYINGPRICE_ON_LINKED_DOCUMENTS = 1;
+		$conf->modules['margin'] = 'margin';
 		// The user of the test must be allowed to change cost prices, whatever its permissions in database
 		$marginrightbefore = $user->hasRight('margins', 'creer');
 		if (!isset($user->rights->margins)) {
@@ -679,6 +732,7 @@ class CommandeFournisseurTest extends CommonClassTest
 
 		$optionbefore = getDolGlobalString('MARGIN_CAN_UPDATE_BUYINGPRICE_ON_LINKED_DOCUMENTS');
 		$conf->global->MARGIN_CAN_UPDATE_BUYINGPRICE_ON_LINKED_DOCUMENTS = 1;
+		$conf->modules['margin'] = 'margin';
 		// The user of the test must be allowed to change cost prices, whatever its permissions in database
 		$marginrightbefore = $user->hasRight('margins', 'creer');
 		if (!isset($user->rights->margins)) {

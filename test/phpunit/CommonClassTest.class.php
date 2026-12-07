@@ -59,6 +59,7 @@ $GLOBALS['PHPUNIT_SAVUSER'] = $user;
 $GLOBALS['PHPUNIT_SAVLANGS'] = $langs;
 $GLOBALS['PHPUNIT_SAVDB'] = $db;
 $GLOBALS['PHPUNIT_SAVMYSOC'] = $mysoc;
+$GLOBALS['PHPUNIT_SAVMAXEXECUTIONTIME'] = (int) ini_get('max_execution_time');
 
 use PHPUnit\Framework\TestCase;
 
@@ -154,6 +155,9 @@ abstract class CommonClassTest extends TestCase
 	protected function setUp(): void
 	{
 		global $conf,$user,$langs,$db,$mysoc;
+
+		// Document generation can change the time limit; restore the test runner's limit for each test.
+		set_time_limit($GLOBALS['PHPUNIT_SAVMAXEXECUTIONTIME']);
 
 		// Populate instance snapshots from the global snapshot captured at file load time
 		$this->savconf = $GLOBALS['PHPUNIT_SAVCONF'];
